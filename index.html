@@ -144,6 +144,20 @@ footer { border-top: 1px solid var(--rule); }
   [data-project] { background: transparent; color: #000; }
   .exhibit-nav { display: none; }
 }
+
+/* Sideways exhibition and project detail overlays */
+.exhibit-track { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: .5rem .15rem .9rem; }
+.exhibit-track > article { flex: 0 0 calc(100% - 3rem); min-width: 0; margin: .65rem 0; scroll-snap-align: start; animation: none; }
+.exhibit-track:focus-visible, .exhibit-control:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.exhibit-controls { display: flex; gap: .5rem; margin-top: .35rem; }
+.exhibit-control { padding: .55rem .8rem; font: inherit; font-weight: 650; color: inherit; border: 1px solid currentColor; background: transparent; cursor: pointer; }
+.exhibit-control:disabled { opacity: .45; cursor: default; }
+.project-dialog { border: 0; padding: clamp(1rem, 5vw, 2.75rem); width: min(37rem, calc(100% - 2rem)); max-height: 85dvh; background: var(--paper); color: var(--ink); overflow: auto; }
+.project-dialog::backdrop { background: #24241ed9; }
+.project-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: .8rem; }
+.project-dialog .experiment { background: #32261d; color: var(--paper); padding: 1rem; }
+@media (max-width: 44rem) { .exhibit-track > article { flex-basis: calc(100% - 1rem); } }
+@media print { .exhibit-track { display: block; overflow: visible; } .exhibit-controls, .project-dialog, .open-project { display: none; } }
 </style>
 </head>
 <body>
@@ -175,6 +189,11 @@ footer { border-top: 1px solid var(--rule); }
 <a href="#temperature-monitor">Arduino monitor</a>
 <a href="#sentinelgrid">SentinelGrid</a>
 </nav>
+<div class="exhibit-controls" hidden>
+<button class="exhibit-control" type="button" data-step="-1">Previous project</button>
+<button class="exhibit-control" type="button" data-step="1">Next project</button>
+</div>
+<div class="exhibit-track" tabindex="0" role="region" aria-label="Sideways project gallery">
 <article class="entry feature" id="cinematch" data-project="software">
 <div><p class="tag">Python · Streamlit · TMDB</p><h3>CineMatch</h3><div class="project-art film" aria-hidden="true"></div></div>
 <div><p>A movie recommendation app that ranks similar titles using cosine similarity and displays posters from TMDB.</p>
@@ -193,8 +212,10 @@ footer { border-top: 1px solid var(--rule); }
 </article>
 <article class="entry" id="sentinelgrid" data-project="hackathon">
 <div><p class="tag">Chandigarh Police National Hackathon · 2026</p><h3>SentinelGrid + ChemBuddy</h3><div class="project-art map" aria-hidden="true"></div></div>
-<div><p>Our team built a web prototype to show how screening results and inconclusive readings could be presented alongside a map. The project was shortlisted in Round 1.</p></div>
+<div><p>Our team built a web prototype to show how screening results and inconclusive readings could be presented alongside a map. The project was shortlisted in Round 1.</p>
+<details><summary>Project details</summary><p>SentinelGrid presents screening reports on a map. ChemBuddy explains the output and flags inconclusive readings for review.</p></details></div>
 </article>
+</div>
 </section>
 <section class="section" id="education">
 <h2>Education &amp; skills</h2>
@@ -202,10 +223,41 @@ footer { border-top: 1px solid var(--rule); }
 </section>
 </main>
 <footer><div class="wrap"><span>Aryan Singh Karki</span><nav aria-label="Social profiles"><a href="https://github.com/aryankarki0611-stack" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/aryan-karki-9b86b7435/" target="_blank" rel="noopener noreferrer">LinkedIn</a></nav></div></footer>
+<dialog class="project-dialog" aria-labelledby="dialog-title">
+<header><h3 id="dialog-title"></h3><form method="dialog"><button class="exhibit-control" autofocus>Close</button></form></header>
+<div class="dialog-content"></div>
+</dialog>
 <script>
 const filters = document.querySelector(".filters");
 const projects = document.querySelectorAll("[data-project]");
 const filterButtons = filters.querySelectorAll("button");
+const track = document.querySelector(".exhibit-track");
+const controls = document.querySelector(".exhibit-controls");
+const steps = controls.querySelectorAll("button");
+const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+function updateControls() {
+  steps[0].disabled = track.scrollLeft <= 1;
+  steps[1].disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+}
+function moveGallery(step) {
+  const visible = Array.from(projects).filter(project => !project.hidden);
+  const trackStart = track.getBoundingClientRect().left;
+  const positions = visible.map(project => project.getBoundingClientRect().left - trackStart + track.scrollLeft);
+  const next = step > 0
+    ? positions.find(position => position > track.scrollLeft + 4)
+    : positions.findLast(position => position < track.scrollLeft - 4);
+  track.scrollTo({ left: next ?? (step > 0 ? track.scrollWidth : 0), behavior });
+}
+for (const step of steps) step.addEventListener("click", () => moveGallery(Number(step.dataset.step)));
+track.addEventListener("scroll", updateControls, { passive: true });
+track.addEventListener("keydown", event => {
+  if (event.target !== track || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  moveGallery(event.key === "ArrowLeft" ? -1 : 1);
+});
+window.addEventListener("resize", updateControls);
+controls.hidden = false;
+updateControls();
 filters.hidden = false;
 for (const button of filterButtons) {
   button.addEventListener("click", () => {
@@ -216,6 +268,8 @@ for (const button of filterButtons) {
     for (const project of projects) {
       project.hidden = category !== "all" && project.dataset.project !== category;
     }
+    track.scrollLeft = 0;
+    updateControls();
   });
 }
 for (const link of document.querySelectorAll(".exhibit-nav a")) {
@@ -236,7 +290,37 @@ function showSimilarity() {
 }
 angle.addEventListener("input", showSimilarity);
 showSimilarity();
-experiment.hidden = false;
+experiment.hidden = true;
+
+const dialog = document.querySelector(".project-dialog");
+const dialogTitle = dialog.querySelector("h3");
+const dialogContent = dialog.querySelector(".dialog-content");
+for (const project of projects) {
+  const details = project.querySelector("details");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "exhibit-control open-project";
+  button.textContent = "Open project details";
+  button.setAttribute("aria-haspopup", "dialog");
+  details.before(button);
+  details.hidden = true;
+  button.addEventListener("click", () => {
+    dialogTitle.textContent = project.querySelector("h3").textContent;
+    dialogContent.replaceChildren(details.querySelector("p").cloneNode(true));
+    if (project.contains(experiment)) {
+      dialogContent.append(experiment);
+      experiment.hidden = false;
+    }
+    dialog.addEventListener("close", () => {
+      if (dialogContent.contains(experiment)) {
+        experiment.hidden = true;
+        details.after(experiment);
+      }
+      button.focus();
+    }, { once: true });
+    dialog.showModal();
+  });
+}
 </script>
 </body>
 </html>
