@@ -178,6 +178,7 @@ footer { border-top: 1px solid var(--rule); }
 .walk-actions button:disabled { opacity: .45; }
 .walk-end { margin: .8rem 0 0; }
 @media (prefers-reduced-motion: reduce), print { .walkthrough, .walk-entry { display: none !important; } }
+.fort-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 </style>
 </head>
 <body>
@@ -207,6 +208,7 @@ footer { border-top: 1px solid var(--rule); }
       <div class="walk-room" style="--depth:-2030px;--stone:#955744;--edge:#e7a183"><div class="walk-portal"></div></div>
       <div class="walk-room" style="--depth:-2620px;--stone:#8d7453;--edge:#c8ae7b"><div class="walk-portal"></div></div>
     </div></div>
+    <canvas class="fort-canvas" aria-hidden="true" hidden></canvas>
     <div class="walk-hud">
       <div><p class="walk-label">Entrance · Scroll to move</p><h3 class="walk-title">The Project Fort</h3></div>
       <div class="walk-actions">
@@ -366,9 +368,163 @@ for (const project of projects) {
   });
 }
 
+// Build the fort from original geometry and render it from a moving camera.
+function createFortRenderer(canvas) {
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: true });
+  if (!gl) return null;
+
+  const program = gl.createProgram();
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, `
+      attribute vec3 position;
+      attribute vec3 color;
+      uniform vec2 camera;
+      uniform float aspect;
+      varying vec3 surface;
+      varying float distanceFromCamera;
+      void main() {
+        float depth = position.z - camera.y;
+        gl_Position = vec4((position.x - camera.x) * 1.5 / aspect,
+          (position.y - 1.65) * 1.5, depth * 1.004 - 0.202, depth);
+        surface = color;
+        distanceFromCamera = depth;
+      }`],
+    [gl.FRAGMENT_SHADER, `
+      precision mediump float;
+      varying vec3 surface;
+      varying float distanceFromCamera;
+      void main() {
+        float fog = smoothstep(5.0, 29.0, distanceFromCamera);
+        gl_FragColor = vec4(mix(surface, vec3(0.075, 0.10, 0.10), fog), 1.0);
+      }`]
+  ]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return null;
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+
+  const mesh = [];
+  function quad(a, b, c, d, color) {
+    for (const vertex of [a, b, c, a, c, d]) mesh.push(...vertex, ...color);
+  }
+  function box(x, y, z, w, h, d, color) {
+    const a = [x, y, z], b = [x + w, y, z];
+    const c = [x + w, y + h, z], e = [x, y + h, z];
+    const f = [x, y, z + d], g = [x + w, y, z + d];
+    const i = [x + w, y + h, z + d], j = [x, y + h, z + d];
+    const shade = light => color.map(channel => channel * light);
+    quad(a, b, c, e, color);
+    quad(f, g, i, j, shade(.8));
+    quad(a, f, j, e, shade(.7));
+    quad(b, g, i, c, shade(.76));
+    quad(e, c, i, j, shade(.92));
+    quad(a, b, g, f, shade(.6));
+  }
+
+  const palettes = [
+    { stone: [.63,.46,.29], accent: [1,.77,.39] },
+    { stone: [.62,.32,.16], accent: [1,.69,.26] },
+    { stone: [.21,.48,.43], accent: [.48,.92,.73] },
+    { stone: [.55,.28,.29], accent: [.99,.57,.52] }
+  ];
+  palettes.forEach(({ stone, accent }, room) => {
+    const start = room * 8;
+    box(-3.8, 0, start, .38, 4.8, 8, stone);
+    box(3.42, 0, start, .38, 4.8, 8, stone);
+    box(-3.8, 4.72, start, 7.6, .24, 8, [.20,.23,.20]);
+    for (let tile = 0; tile < 8; tile++) {
+      const z = start + tile;
+      for (let column = 0; column < 6; column++) {
+        const light = (tile + column) % 2 ? .26 : .32;
+        box(-3.8 + column * 1.27, -.12, z, 1.25, .12, .98, [light, light * .86, light * .70]);
+      }
+      if (tile % 3 === 1) {
+        for (const x of [-3.35, 3.24]) box(x, 2.65, z, .11, .66, .16, accent);
+      }
+    }
+    const gate = start + 2.1;
+    for (const x of [-3.5, 2.1]) box(x, 0, gate, 1.4, 2.55, .42, stone);
+    for (let section = 0; section < 20; section++) {
+      const t = section * Math.PI / 20;
+      const u = (section + 1) * Math.PI / 20;
+      const arc = (radius, angle, depth) => [radius * Math.cos(angle), 2.5 + radius * Math.sin(angle), depth];
+      const front = [arc(2.1,t,gate), arc(2.1,u,gate), arc(2.55,u,gate), arc(2.55,t,gate)];
+      quad(...front, stone.map(channel => channel * (section % 2 ? 1 : .89)));
+      quad(front[0], front[1], arc(2.1,u,gate+.42), arc(2.1,t,gate+.42), accent.map(channel => channel * .65));
+    }
+
+    if (room === 0) return;
+    const direction = room % 2 ? -1 : 1;
+    const x = direction * 2.1;
+    const z = start + 4.8;
+    box(x - .63, 0, z, 1.26, .85, 1.08, stone);
+    box(x - .72, .82, z - .07, 1.44, .12, 1.22, accent);
+    if (room === 1) {
+      box(x - .75, 1.1, z + .3, 1.5, .93, .15, [.16,.12,.08]);
+      box(x - .66, 1.19, z + .27, 1.32, .75, .04, accent);
+      for (let mark = 0; mark < 5; mark++) box(x - .59 + mark * .25, 1.26, z + .24, .12, .60, .04, stone);
+    } else if (room === 2) {
+      box(x - .57, .96, z + .18, 1.14, .15, .7, [.20,.38,.29]);
+      box(x - .4, 1.13, z + .21, .8, .34, .18, [.12,.22,.16]);
+      box(x - .32, 1.19, z + .18, .64, .18, .04, accent);
+      for (let pin = 0; pin < 6; pin++) box(x - .47 + pin * .17, 1.12, z + .58, .07, .28, .08, [.80,.73,.49]);
+    } else {
+      box(x - .69, 1.03, z + .29, 1.38, 1.15, .15, stone);
+      for (let row = 0; row < 4; row++) {
+        box(x - .56, 1.22 + row * .21, z + .25, 1.12, .035, .05, accent);
+        box(x - .54 + row * .33, 1.18, z + .25, .035, .82, .05, accent);
+      }
+      box(x - .11, 1.58, z + .20, .21, .21, .1, [1,.8,.31]);
+    }
+  });
+  box(-3.8, 0, 32, 7.6, 4.8, .25, [.13,.19,.19]);
+
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW);
+  for (const [name, offset] of [["position", 0], ["color", 12]]) {
+    const attribute = gl.getAttribLocation(program, name);
+    gl.enableVertexAttribArray(attribute);
+    gl.vertexAttribPointer(attribute, 3, gl.FLOAT, false, 24, offset);
+  }
+  const camera = gl.getUniformLocation(program, "camera");
+  const aspect = gl.getUniformLocation(program, "aspect");
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(.075, .10, .10, 1);
+  return progress => {
+    if (gl.isContextLost()) return;
+    const ratio = Math.min(devicePixelRatio || 1, 1.5);
+    const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+    const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    if (width !== canvas.width || height !== canvas.height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    gl.viewport(0, 0, width, height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(aspect, width / height);
+    gl.uniform2f(camera, Math.sin(progress * Math.PI * 3) * .32, progress * 29.5);
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 6);
+  };
+}
+
 const walkthrough = document.querySelector(".walkthrough");
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const stage = walkthrough.querySelector(".walk-stage");
+  const canvas = stage.querySelector(".fort-canvas");
+  let drawFort = createFortRenderer(canvas);
+  canvas.hidden = !drawFort;
+  canvas.addEventListener("webglcontextlost", () => {
+    drawFort = null;
+    canvas.hidden = true;
+    scheduleWalkthrough();
+  });
   const label = walkthrough.querySelector(".walk-label");
   const title = walkthrough.querySelector(".walk-title");
   const openRoom = walkthrough.querySelector(".walk-open");
@@ -386,7 +542,8 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   function renderWalkthrough() {
     framePending = false;
     const progress = Math.max(0, Math.min(1, -walkthrough.getBoundingClientRect().top / travel()));
-    stage.style.setProperty("--camera", progress * 2080 + "px");
+    if (drawFort) drawFort(progress);
+    else stage.style.setProperty("--camera", progress * 2080 + "px");
     const index = Math.min(rooms.length - 1, Math.floor(progress * rooms.length));
     if (index === currentRoom) return;
     currentRoom = index;
