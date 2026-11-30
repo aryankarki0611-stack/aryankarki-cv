@@ -191,6 +191,11 @@ footer { border-top: 1px solid var(--rule); }
 .walk-progress::-webkit-progress-value { background: #efb82e; }
 .walk-progress::-moz-progress-bar { background: #efb82e; }
 @media (max-width: 44rem) { .walk-hud { align-items: start; } }
+.walk-marker { position: absolute; z-index: 2; transform: translate(-50%, -50%); background: #f0be64; color: #202922; border: 2px solid #202922; font: inherit; font-weight: 750; padding: .45rem .75rem; cursor: pointer; }
+.walk-map { display: flex; flex-wrap: wrap; gap: .4rem; width: 100%; }
+.walk-map button { color: #fff5df; background: #26382f; border: 1px solid #8a9b8c; padding: .35rem .55rem; font: inherit; cursor: pointer; }
+.walk-map button[aria-current="step"] { background: #f0be64; color: #202922; border-color: #f0be64; }
+.walk-marker:focus-visible, .walk-map button:focus-visible { outline: 2px solid #fff5df; outline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -212,6 +217,7 @@ footer { border-top: 1px solid var(--rule); }
     </div></div>
     <canvas class="fort-canvas" aria-hidden="true" hidden></canvas>
     <progress class="walk-progress" max="1" value="0" aria-label="Walkthrough progress"></progress>
+    <button class="walk-marker" type="button" hidden>Inspect exhibit</button>
     <div class="walk-hud">
       <div><p class="walk-label">Project Fort · Scroll to walk</p><h3 class="walk-title">Aryan Singh Karki</h3></div>
       <div class="walk-actions">
@@ -220,6 +226,12 @@ footer { border-top: 1px solid var(--rule); }
         <button type="button" class="walk-open" hidden>Explore room</button>
         <a href="#project-list">Skip walkthrough</a>
       </div>
+      <nav class="walk-map" aria-label="Project Fort rooms">
+        <button type="button" data-room="0">Entrance</button>
+        <button type="button" data-room="1">CineMatch</button>
+        <button type="button" data-room="2">Arduino</button>
+        <button type="button" data-room="3">SentinelGrid</button>
+      </nav>
     </div>
   </div>
 </div>
@@ -533,8 +545,18 @@ function createFortRenderer(canvas) {
     const approach = Math.max(0, 1 - Math.abs(distance - (10 + exhibit * 8)) / 2.4);
     const turn = exhibit >= 0 && exhibit <= 2 ? (exhibit % 2 ? 1 : -1) * approach * approach * .58 : 0;
     gl.uniform1f(yaw, turn);
-    gl.uniform2f(camera, Math.sin(progress * Math.PI * 3) * .22, distance);
+    const cameraX = Math.sin(progress * Math.PI * 3) * .22;
+    gl.uniform2f(camera, cameraX, distance);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 6);
+    if (exhibit < 0 || exhibit > 2 || approach < .45) return null;
+    const x = (exhibit % 2 ? 2.1 : -2.1) - cameraX;
+    const z = 12.6 + exhibit * 8 - distance;
+    const depth = z * Math.cos(turn) + x * Math.sin(turn);
+    return {
+      room: exhibit + 1,
+      x: .5 + (x * Math.cos(turn) - z * Math.sin(turn)) * .75 / (depth * width / height),
+      y: .5 - (2.1 - 1.65) * .75 / depth
+    };
   };
 }
 
@@ -554,6 +576,8 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const title = walkthrough.querySelector(".walk-title");
   const openRoom = walkthrough.querySelector(".walk-open");
   const roomSteps = walkthrough.querySelectorAll("[data-room-step]");
+  const roomMap = walkthrough.querySelectorAll("[data-room]");
+  const marker = walkthrough.querySelector(".walk-marker");
   const rooms = [
     { name: "Aryan Singh Karki", label: "Project Fort · Scroll to walk" },
     { name: "CineMatch", label: "Software", id: "cinematch" },
@@ -568,11 +592,22 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     framePending = false;
     const progress = Math.max(0, Math.min(1, -walkthrough.getBoundingClientRect().top / travel()));
     progressBar.value = progress;
-    if (drawFort) drawFort(progress);
-    else stage.style.setProperty("--camera", progress * 2080 + "px");
+    const markerPosition = drawFort?.(progress);
+    if (!drawFort) stage.style.setProperty("--camera", progress * 2080 + "px");
     const index = Math.min(rooms.length - 1, Math.floor(progress * rooms.length));
+    const canShowMarker = markerPosition?.room === index && markerPosition.x > .13 && markerPosition.x < .87;
+    if (!canShowMarker && document.activeElement === marker) openRoom.focus({ preventScroll: true });
+    marker.hidden = !canShowMarker;
+    if (canShowMarker) {
+      marker.style.left = markerPosition.x * 100 + "%";
+      marker.style.top = markerPosition.y * 100 + "%";
+    }
     if (index === currentRoom) return;
     currentRoom = index;
+    for (const button of roomMap) {
+      if (Number(button.dataset.room) === index) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    }
     const room = rooms[index];
     title.textContent = room.name;
     label.textContent = room.label;
@@ -587,17 +622,22 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     requestAnimationFrame(renderWalkthrough);
   }
 
-  for (const step of roomSteps) {
-    step.addEventListener("click", () => {
-      const index = currentRoom + Number(step.dataset.roomStep);
-      const progress = index === 0 ? 0 : (10 + (index - 1) * 8) / 29.5;
-      window.scrollTo({ top: window.scrollY + walkthrough.getBoundingClientRect().top + travel() * progress, behavior: "smooth" });
-    });
+  function goToRoom(index) {
+    const progress = index === 0 ? 0 : (10 + (index - 1) * 8) / 29.5;
+    window.scrollTo({ top: window.scrollY + walkthrough.getBoundingClientRect().top + travel() * progress, behavior: "smooth" });
   }
-  openRoom.addEventListener("click", () => {
+  for (const step of roomSteps) {
+    step.addEventListener("click", () => goToRoom(currentRoom + Number(step.dataset.roomStep)));
+  }
+  for (const button of roomMap) {
+    button.addEventListener("click", () => goToRoom(Number(button.dataset.room)));
+  }
+  function openCurrentRoom() {
     const project = document.getElementById(rooms[currentRoom].id);
-    project.querySelector(".open-project").click();
-  });
+    project?.querySelector(".open-project").click();
+  }
+  openRoom.addEventListener("click", openCurrentRoom);
+  marker.addEventListener("click", openCurrentRoom);
   window.addEventListener("scroll", scheduleWalkthrough, { passive: true });
   window.addEventListener("resize", scheduleWalkthrough);
   walkthrough.hidden = false;
