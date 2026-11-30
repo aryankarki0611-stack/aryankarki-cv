@@ -66,6 +66,84 @@ footer { border-top: 1px solid var(--rule); }
   .feature .tag, .feature summary { color: #000; }
   .entry { break-inside: avoid; }
 }
+
+/* Portfolio colors and project artwork */
+:root { --paper: #faf2df; --ink: #232822; --muted: #45473e; --rule: #aaa595; --accent: #963523; --dark: #242c25; }
+.hero { position: relative; overflow: hidden; }
+.hero h1 { position: relative; width: fit-content; }
+.hero h1 em { color: var(--accent); }
+.hero .kicker, .hero-bottom { position: relative; }
+.hero-art { position: absolute; width: clamp(9rem, 27vw, 24rem); aspect-ratio: 1; right: 0; top: 2rem; opacity: .8; pointer-events: none; }
+.hero-art span { position: absolute; display: block; }
+.hero-art span:nth-child(1) { width: 75%; height: 75%; top: 6%; right: 0; border-radius: 50%; background: #efb82e; }
+.hero-art span:nth-child(2) { width: 64%; height: 41%; right: 17%; top: 35%; background: #278271; transform: rotate(-28deg); }
+.hero-art span:nth-child(3) { width: 52%; height: 52%; top: 37%; right: 1%; border: 2px solid #432e24; border-radius: 50%; }
+.hero-bottom { max-width: 51rem; }
+.work-head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1.1rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .4rem; }
+.filters button { font: inherit; font-size: .9rem; padding: .35rem .7rem; border: 1px solid var(--ink); color: var(--ink); background: transparent; cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.filters button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+[hidden] { display: none !important; }
+.entry { align-items: center; }
+.entry h3 { overflow-wrap: anywhere; }
+.project-art { height: 7rem; position: relative; overflow: hidden; margin-top: 1rem; background: #ecc05a; }
+.project-art::before, .project-art::after { content: ""; position: absolute; }
+.film::before { width: 67%; height: 48%; top: 26%; left: 15%; transform: rotate(-12deg); background: #252c24; border-block: .45rem dashed #ecc05a; }
+.film::after { width: 0; height: 0; left: 47%; top: 35%; border-block: 1rem solid transparent; border-left: 1.5rem solid #faf2df; }
+.sensor { background: #b7d7b4; }
+.sensor::before { inset: 18% 11%; border: 2px solid #24463c; background: #deebbf; }
+.sensor::after { inset: 32% 21%; background: #326356; clip-path: polygon(0 47%, 25% 47%, 36% 20%, 48% 78%, 60% 31%, 72% 47%, 100% 47%, 100% 54%, 70% 54%, 61% 42%, 47% 91%, 35% 34%, 28% 54%, 0 54%); }
+.map { background: #e9aa91; }
+.map::before { inset: 0; background: #9c4d3a; opacity: .55; clip-path: polygon(5% 0, 17% 0, 90% 100%, 78% 100%, 45% 55%, 18% 100%, 8% 100%, 39% 45%); }
+.map::after { width: 2.4rem; height: 2.4rem; top: 22%; left: 48%; background: #723322; border: 6px solid #faf2df; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.experiment { margin-top: 1rem; border-top: 1px solid #897c69; padding-top: .85rem; }
+.experiment label, .experiment output { display: block; }
+.experiment input { width: 100%; max-width: 20rem; accent-color: #efb89f; }
+.experiment output { color: #efb89f; font-variant-numeric: tabular-nums; }
+@media (max-width: 44rem) {
+  .hero-art { opacity: .32; top: 1.9rem; }
+  .hero-bottom p { max-width: 31rem; }
+}
+@media print {
+  .hero-art, .project-art, .filters, .experiment { display: none !important; }
+  .entry[hidden] { display: grid !important; }
+}
+
+/* Exhibition layout */
+.hero { min-height: min(42rem, 82svh); display: grid; align-content: center; }
+.hero-art { width: clamp(12rem, 32vw, 26rem); top: 50%; translate: 0 -50%; }
+.hero-art span:nth-child(2) { border-block: .55rem dashed #faf2df; }
+.hero-art span:nth-child(3) { background: repeating-linear-gradient(0deg, transparent 0 17%, #432e24 18% 19%); }
+.hero-art span:nth-child(4) { inset: 8% 15% 20% 4%; border: 2px solid #963523; border-radius: 50%; rotate: -34deg; }
+.exhibit-nav { margin-top: 1rem; }
+.exhibit-nav a { color: var(--accent); font-weight: 700; }
+[data-project] { scroll-margin-top: 1rem; margin-block: 1.5rem; padding: clamp(1.25rem, 4vw, 3rem); border: 0; }
+[data-project="software"] { background: #32261d; }
+[data-project="hardware"] { background: #dce9ce; }
+[data-project="hackathon"] { background: #f2c2ad; }
+.project-art { height: clamp(9rem, 22vw, 16rem); }
+.vector-plot { width: min(100%, 16rem); height: 6.5rem; margin-top: .75rem; position: relative; border-bottom: 1px solid #bfa58d; }
+.vector-plot span { position: absolute; bottom: 0; left: 1rem; display: block; width: min(46%, 6rem); height: .2rem; background: #f6c15d; transform-origin: left center; }
+.vector-plot span:last-child { background: #8bcdb5; transform: rotate(var(--vector-angle, -45deg)); }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-art span { animation: exhibit-enter 1s ease-out both; }
+  .hero-art span:nth-child(even) { animation-delay: .18s; }
+  @keyframes exhibit-enter { from { opacity: 0; scale: .75; translate: 0 1.5rem; } }
+  @supports (animation-timeline: view()) {
+    [data-project] { animation: exhibit-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+    @keyframes exhibit-reveal { from { opacity: .55; translate: 0 1rem; } }
+  }
+}
+@media (max-width: 44rem) {
+  .hero { min-height: 0; }
+  .hero-art { top: 4rem; translate: 0; opacity: .25; }
+}
+@media print {
+  .hero { min-height: 0; }
+  [data-project] { background: transparent; color: #000; }
+  .exhibit-nav { display: none; }
+}
 </style>
 </head>
 <body>
@@ -76,25 +154,45 @@ footer { border-top: 1px solid var(--rule); }
 </div></header>
 <main id="main" class="wrap">
 <section class="hero" aria-labelledby="name">
+<div class="hero-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 <p class="kicker">B.Tech Computer Science &amp; Engineering</p>
 <h1 id="name">Aryan Singh <em>Karki</em></h1>
 <div class="hero-bottom"><p>I’m a computer science student at Chandigarh University. I learn by building, from experimenting with recommendation algorithms to testing what happens when code meets hardware.</p>
 <a class="cta" href="#work">Explore my projects</a></div>
 </section>
 <section class="section" id="work">
-<h2>Selected work</h2>
-<article class="entry feature">
-<div><p class="tag">Python · Streamlit · TMDB</p><h3>CineMatch</h3></div>
+<div class="work-head">
+<h2>Project exhibition</h2>
+<div class="filters" aria-label="Filter projects" hidden>
+<button type="button" data-filter="all" aria-pressed="true">All</button>
+<button type="button" data-filter="software" aria-pressed="false">Software</button>
+<button type="button" data-filter="hardware" aria-pressed="false">Hardware</button>
+<button type="button" data-filter="hackathon" aria-pressed="false">Hackathon</button>
+</div>
+</div>
+<nav class="exhibit-nav" aria-label="Jump to a project">
+<a href="#cinematch">CineMatch</a>
+<a href="#temperature-monitor">Arduino monitor</a>
+<a href="#sentinelgrid">SentinelGrid</a>
+</nav>
+<article class="entry feature" id="cinematch" data-project="software">
+<div><p class="tag">Python · Streamlit · TMDB</p><h3>CineMatch</h3><div class="project-art film" aria-hidden="true"></div></div>
 <div><p>A movie recommendation app that ranks similar titles using cosine similarity and displays posters from TMDB.</p>
-<details><summary>How it works</summary><p>The app compares the selected movie’s feature vector with other movies and ranks them by similarity. I improved poster loading by matching exact titles, caching results, and retrying temporary API failures.</p></details></div>
+<details><summary>How it works</summary><p>The app compares the selected movie’s feature vector with other movies and ranks them by similarity. I improved poster loading by matching exact titles, caching results, and retrying temporary API failures.</p></details>
+<div class="experiment" hidden>
+<label for="angle">Try cosine similarity with two sample vectors</label>
+<input id="angle" type="range" min="0" max="90" value="45">
+<div class="vector-plot" aria-hidden="true"><span></span><span></span></div>
+<output for="angle"></output>
+</div></div>
 </article>
-<article class="entry">
-<div><p class="tag">Arduino Uno · NTC thermistor · I²C LCD</p><h3>Temperature monitor</h3></div>
+<article class="entry" id="temperature-monitor" data-project="hardware">
+<div><p class="tag">Arduino Uno · NTC thermistor · I²C LCD</p><h3>Temperature monitor</h3><div class="project-art sensor" aria-hidden="true"></div></div>
 <div><p>A team-built prototype that measures temperature and displays the result on a 16 × 2 LCD.</p>
 <details><summary>How it works</summary><p>The Arduino reads a voltage divider with a 10 kΩ thermistor. It converts the reading to resistance and estimates temperature using the thermistor’s beta equation. We tested the response by warming the sensor and observing the display.</p></details></div>
 </article>
-<article class="entry">
-<div><p class="tag">Chandigarh Police National Hackathon · 2026</p><h3>SentinelGrid + ChemBuddy</h3></div>
+<article class="entry" id="sentinelgrid" data-project="hackathon">
+<div><p class="tag">Chandigarh Police National Hackathon · 2026</p><h3>SentinelGrid + ChemBuddy</h3><div class="project-art map" aria-hidden="true"></div></div>
 <div><p>Our team built a web prototype to show how screening results and inconclusive readings could be presented alongside a map. The project was shortlisted in Round 1.</p></div>
 </article>
 </section>
@@ -104,5 +202,41 @@ footer { border-top: 1px solid var(--rule); }
 </section>
 </main>
 <footer><div class="wrap"><span>Aryan Singh Karki</span><nav aria-label="Social profiles"><a href="https://github.com/aryankarki0611-stack" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/aryan-karki-9b86b7435/" target="_blank" rel="noopener noreferrer">LinkedIn</a></nav></div></footer>
+<script>
+const filters = document.querySelector(".filters");
+const projects = document.querySelectorAll("[data-project]");
+const filterButtons = filters.querySelectorAll("button");
+filters.hidden = false;
+for (const button of filterButtons) {
+  button.addEventListener("click", () => {
+    const category = button.dataset.filter;
+    for (const option of filterButtons) {
+      option.setAttribute("aria-pressed", String(option === button));
+    }
+    for (const project of projects) {
+      project.hidden = category !== "all" && project.dataset.project !== category;
+    }
+  });
+}
+for (const link of document.querySelectorAll(".exhibit-nav a")) {
+  link.addEventListener("click", () => {
+    const project = document.getElementById(link.hash.slice(1));
+    if (project.hidden) filters.querySelector('[data-filter="all"]').click();
+  });
+}
+const experiment = document.querySelector(".experiment");
+const angle = experiment.querySelector("input");
+const score = experiment.querySelector("output");
+const plot = experiment.querySelector(".vector-plot");
+function showSimilarity() {
+  const degrees = angle.valueAsNumber;
+  const similarity = Math.cos(degrees * Math.PI / 180);
+  plot.style.setProperty("--vector-angle", -degrees + "deg");
+  score.value = degrees + "° between vectors · similarity " + similarity.toFixed(2);
+}
+angle.addEventListener("input", showSimilarity);
+showSimilarity();
+experiment.hidden = false;
+</script>
 </body>
 </html>
