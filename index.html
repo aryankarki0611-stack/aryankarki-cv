@@ -179,6 +179,18 @@ footer { border-top: 1px solid var(--rule); }
 .walk-end { margin: .8rem 0 0; }
 @media (prefers-reduced-motion: reduce), print { .walkthrough, .walk-entry { display: none !important; } }
 .fort-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The first-person exhibition opens at the top of the portfolio. */
+.walkthrough { height: 465svh; margin: 0 calc(50% - 50vw); }
+.walk-stage { height: 100svh; max-height: none; }
+.fort-first > header { position: absolute; inset: 0 0 auto; z-index: 3; color: #fff5df; background: #18211deb; border-color: #ffffff32; }
+@media (prefers-reduced-motion: reduce), print { .fort-first > header { position: static; color: inherit; background: transparent; } }
+.walk-hud { background: linear-gradient(transparent, #18211df5 45%); padding-top: clamp(2rem, 8vh, 5rem); }
+.walk-progress { position: absolute; z-index: 2; inset: auto 0 0; height: 3px; width: 100%; border: 0; appearance: none; background: #35443b; }
+.walk-progress::-webkit-progress-bar { background: #35443b; }
+.walk-progress::-webkit-progress-value { background: #efb82e; }
+.walk-progress::-moz-progress-bar { background: #efb82e; }
+@media (max-width: 44rem) { .walk-hud { align-items: start; } }
 </style>
 </head>
 <body>
@@ -188,16 +200,6 @@ footer { border-top: 1px solid var(--rule); }
 <nav aria-label="Main navigation"><a href="#work">Projects</a><a href="#education">Education</a><a href="https://github.com/aryankarki0611-stack" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/aryan-karki-9b86b7435/" target="_blank" rel="noopener noreferrer">LinkedIn</a></nav>
 </div></header>
 <main id="main" class="wrap">
-<section class="hero" aria-labelledby="name">
-<div class="hero-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-<p class="kicker">B.Tech Computer Science &amp; Engineering</p>
-<h1 id="name">Aryan Singh <em>Karki</em></h1>
-<div class="hero-bottom"><p>I’m a computer science student at Chandigarh University. I learn by building, from experimenting with recommendation algorithms to testing what happens when code meets hardware.</p>
-<a class="cta" href="#work">Explore my projects</a></div>
-</section>
-<section class="section" id="work">
-
-<div class="walk-entry" hidden><a class="cta" href="#walkthrough">Enter the project fort</a> <a href="#project-list">Browse projects directly</a></div>
 <div class="walkthrough" id="walkthrough" hidden>
   <div class="walk-stage">
     <div class="walk-scene" aria-hidden="true"><div class="walk-world">
@@ -209,8 +211,9 @@ footer { border-top: 1px solid var(--rule); }
       <div class="walk-room" style="--depth:-2620px;--stone:#8d7453;--edge:#c8ae7b"><div class="walk-portal"></div></div>
     </div></div>
     <canvas class="fort-canvas" aria-hidden="true" hidden></canvas>
+    <progress class="walk-progress" max="1" value="0" aria-label="Walkthrough progress"></progress>
     <div class="walk-hud">
-      <div><p class="walk-label">Entrance · Scroll to move</p><h3 class="walk-title">The Project Fort</h3></div>
+      <div><p class="walk-label">Project Fort · Scroll to walk</p><h3 class="walk-title">Aryan Singh Karki</h3></div>
       <div class="walk-actions">
         <button type="button" data-room-step="-1">Previous room</button>
         <button type="button" data-room-step="1">Next room</button>
@@ -220,6 +223,16 @@ footer { border-top: 1px solid var(--rule); }
     </div>
   </div>
 </div>
+
+<section class="hero" aria-labelledby="name">
+<div class="hero-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+<p class="kicker">B.Tech Computer Science &amp; Engineering</p>
+<h1 id="name">Aryan Singh <em>Karki</em></h1>
+<div class="hero-bottom"><p>I’m a computer science student at Chandigarh University. I learn by building, from experimenting with recommendation algorithms to testing what happens when code meets hardware.</p>
+<a class="cta" href="#work">Explore my projects</a></div>
+</section>
+<section class="section" id="work">
+
 <div class="work-head" id="project-list">
 <h2>Project exhibition</h2>
 <div class="filters" aria-label="Filter projects" hidden>
@@ -379,12 +392,16 @@ function createFortRenderer(canvas) {
       attribute vec3 position;
       attribute vec3 color;
       uniform vec2 camera;
+      uniform float yaw;
       uniform float aspect;
       varying vec3 surface;
       varying float distanceFromCamera;
       void main() {
-        float depth = position.z - camera.y;
-        gl_Position = vec4((position.x - camera.x) * 1.5 / aspect,
+        float x = position.x - camera.x;
+        float z = position.z - camera.y;
+        float depth = z * cos(yaw) + x * sin(yaw);
+        float viewX = x * cos(yaw) - z * sin(yaw);
+        gl_Position = vec4(viewX * 1.5 / aspect,
           (position.y - 1.65) * 1.5, depth * 1.004 - 0.202, depth);
         surface = color;
         distanceFromCamera = depth;
@@ -495,6 +512,7 @@ function createFortRenderer(canvas) {
   }
   const camera = gl.getUniformLocation(program, "camera");
   const aspect = gl.getUniformLocation(program, "aspect");
+  const yaw = gl.getUniformLocation(program, "yaw");
   gl.enable(gl.DEPTH_TEST);
   gl.clearColor(.075, .10, .10, 1);
   return progress => {
@@ -509,7 +527,13 @@ function createFortRenderer(canvas) {
     gl.viewport(0, 0, width, height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(aspect, width / height);
-    gl.uniform2f(camera, Math.sin(progress * Math.PI * 3) * .32, progress * 29.5);
+    const distance = progress * 29.5;
+    // Turn toward each display on approach, then face forward for the next arch.
+    const exhibit = Math.round((distance - 10) / 8);
+    const approach = Math.max(0, 1 - Math.abs(distance - (10 + exhibit * 8)) / 2.4);
+    const turn = exhibit >= 0 && exhibit <= 2 ? (exhibit % 2 ? 1 : -1) * approach * approach * .58 : 0;
+    gl.uniform1f(yaw, turn);
+    gl.uniform2f(camera, Math.sin(progress * Math.PI * 3) * .22, distance);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 6);
   };
 }
@@ -526,11 +550,12 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     scheduleWalkthrough();
   });
   const label = walkthrough.querySelector(".walk-label");
+  const progressBar = walkthrough.querySelector(".walk-progress");
   const title = walkthrough.querySelector(".walk-title");
   const openRoom = walkthrough.querySelector(".walk-open");
   const roomSteps = walkthrough.querySelectorAll("[data-room-step]");
   const rooms = [
-    { name: "The Project Fort", label: "Entrance · Scroll to move" },
+    { name: "Aryan Singh Karki", label: "Project Fort · Scroll to walk" },
     { name: "CineMatch", label: "Software", id: "cinematch" },
     { name: "Temperature monitor", label: "Hardware", id: "temperature-monitor" },
     { name: "SentinelGrid + ChemBuddy", label: "Hackathon", id: "sentinelgrid" }
@@ -542,6 +567,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   function renderWalkthrough() {
     framePending = false;
     const progress = Math.max(0, Math.min(1, -walkthrough.getBoundingClientRect().top / travel()));
+    progressBar.value = progress;
     if (drawFort) drawFort(progress);
     else stage.style.setProperty("--camera", progress * 2080 + "px");
     const index = Math.min(rooms.length - 1, Math.floor(progress * rooms.length));
@@ -564,7 +590,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   for (const step of roomSteps) {
     step.addEventListener("click", () => {
       const index = currentRoom + Number(step.dataset.roomStep);
-      const progress = index === 0 ? 0 : (index + .15) / rooms.length;
+      const progress = index === 0 ? 0 : (10 + (index - 1) * 8) / 29.5;
       window.scrollTo({ top: window.scrollY + walkthrough.getBoundingClientRect().top + travel() * progress, behavior: "smooth" });
     });
   }
@@ -575,7 +601,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   window.addEventListener("scroll", scheduleWalkthrough, { passive: true });
   window.addEventListener("resize", scheduleWalkthrough);
   walkthrough.hidden = false;
-  document.querySelector(".walk-entry").hidden = false;
+  document.body.classList.add("fort-first");
   renderWalkthrough();
 }
 </script>
