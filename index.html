@@ -171,7 +171,7 @@ footer { border-top: 1px solid var(--rule); }
 .walk-ceiling { top: 13%; background: repeating-linear-gradient(0deg, #35443b 0 119px, #748873 119px 121px); }
 .walk-hud { position: absolute; z-index: 1; inset: auto 0 0; padding: clamp(1rem, 5vw, 3rem); background: #202922; display: flex; align-items: end; justify-content: space-between; gap: .8rem 1.5rem; flex-wrap: wrap; }
 .walk-hud p { margin: 0 0 .25rem; color: #f0be64; }
-.walk-hud h3 { font-size: clamp(1.9rem, 5vw, 3.5rem); }
+.walk-hud .walk-title { font-size: clamp(1.9rem, 5vw, 3.5rem); }
 .walk-actions { display: flex; gap: .45rem; flex-wrap: wrap; }
 .walk-actions button { font: inherit; cursor: pointer; color: inherit; background: transparent; border: 1px solid currentColor; padding: .45rem .7rem; }
 .walk-actions button:focus-visible { outline: 2px solid #f0be64; outline-offset: 3px; }
@@ -191,11 +191,15 @@ footer { border-top: 1px solid var(--rule); }
 .walk-progress::-webkit-progress-value { background: #efb82e; }
 .walk-progress::-moz-progress-bar { background: #efb82e; }
 @media (max-width: 44rem) { .walk-hud { align-items: start; } }
-.walk-marker { position: absolute; z-index: 2; transform: translate(-50%, -50%); background: #f0be64; color: #202922; border: 2px solid #202922; font: inherit; font-weight: 750; padding: .45rem .75rem; cursor: pointer; }
 .walk-map { display: flex; flex-wrap: wrap; gap: .4rem; width: 100%; }
 .walk-map button { color: #fff5df; background: #26382f; border: 1px solid #8a9b8c; padding: .35rem .55rem; font: inherit; cursor: pointer; }
 .walk-map button[aria-current="step"] { background: #f0be64; color: #202922; border-color: #f0be64; }
-.walk-marker:focus-visible, .walk-map button:focus-visible { outline: 2px solid #fff5df; outline-offset: 3px; }
+.walk-map button:focus-visible { outline: 2px solid #fff5df; outline-offset: 3px; }
+.fort-first > footer, .fort-first .plain-portfolio { display: none; }
+.walk-copy { max-width: 53ch; }
+.walk-hud .walk-description { margin-top: .6rem; color: #fff5df; }
+.walk-chapter-links { display: flex; flex-wrap: wrap; gap: .45rem .85rem; }
+.walk-hud { max-height: 68svh; overflow-y: auto; }
 </style>
 </head>
 <body>
@@ -217,25 +221,34 @@ footer { border-top: 1px solid var(--rule); }
     </div></div>
     <canvas class="fort-canvas" aria-hidden="true" hidden></canvas>
     <progress class="walk-progress" max="1" value="0" aria-label="Walkthrough progress"></progress>
-    <button class="walk-marker" type="button" hidden>Inspect exhibit</button>
     <div class="walk-hud">
-      <div><p class="walk-label">Project Fort · Scroll to walk</p><h3 class="walk-title">Aryan Singh Karki</h3></div>
+      <div class="walk-copy"><p class="walk-label">Scroll to explore</p><h1 class="walk-title">Aryan Singh Karki</h1><p class="walk-description">Computer science student at Chandigarh University.</p>
+      <div class="walk-chapter-links walk-projects" hidden>
+        <button class="exhibit-control" type="button" data-inspect="cinematch">CineMatch</button>
+        <button class="exhibit-control" type="button" data-inspect="temperature-monitor">Arduino monitor</button>
+        <button class="exhibit-control" type="button" data-inspect="sentinelgrid">SentinelGrid</button>
+      </div>
+      <div class="walk-chapter-links walk-contact" hidden>
+        <a href="https://github.com/aryankarki0611-stack" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.linkedin.com/in/aryan-karki-9b86b7435/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      </div></div>
       <div class="walk-actions">
-        <button type="button" data-room-step="-1">Previous room</button>
-        <button type="button" data-room-step="1">Next room</button>
-        <button type="button" class="walk-open" hidden>Explore room</button>
-        <a href="#project-list">Skip walkthrough</a>
+        <button type="button" data-room-step="-1">Previous</button>
+        <button type="button" data-room-step="1">Next</button>
+        <button type="button" class="walk-plain">Read as a page</button>
       </div>
       <nav class="walk-map" aria-label="Project Fort rooms">
         <button type="button" data-room="0">Entrance</button>
-        <button type="button" data-room="1">CineMatch</button>
-        <button type="button" data-room="2">Arduino</button>
-        <button type="button" data-room="3">SentinelGrid</button>
+        <button type="button" data-room="1">About</button>
+        <button type="button" data-room="2">Education</button>
+        <button type="button" data-room="3">Projects</button>
+        <button type="button" data-room="4">Connect</button>
       </nav>
     </div>
   </div>
 </div>
 
+<div class="plain-portfolio">
 <section class="hero" aria-labelledby="name">
 <div class="hero-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 <p class="kicker">B.Tech Computer Science &amp; Engineering</p>
@@ -291,6 +304,7 @@ footer { border-top: 1px solid var(--rule); }
 <h2>Education &amp; skills</h2>
 <div class="entry"><h3>Chandigarh University</h3><div><p>B.Tech in Computer Science and Engineering</p><p>C, Python, Git, Streamlit, and Arduino prototyping</p></div></div>
 </section>
+</div>
 </main>
 <footer><div class="wrap"><span>Aryan Singh Karki</span><nav aria-label="Social profiles"><a href="https://github.com/aryankarki0611-stack" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/aryan-karki-9b86b7435/" target="_blank" rel="noopener noreferrer">LinkedIn</a></nav></div></footer>
 <dialog class="project-dialog" aria-labelledby="dialog-title">
@@ -548,15 +562,7 @@ function createFortRenderer(canvas) {
     const cameraX = Math.sin(progress * Math.PI * 3) * .22;
     gl.uniform2f(camera, cameraX, distance);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 6);
-    if (exhibit < 0 || exhibit > 2 || approach < .45) return null;
-    const x = (exhibit % 2 ? 2.1 : -2.1) - cameraX;
-    const z = 12.6 + exhibit * 8 - distance;
-    const depth = z * Math.cos(turn) + x * Math.sin(turn);
-    return {
-      room: exhibit + 1,
-      x: .5 + (x * Math.cos(turn) - z * Math.sin(turn)) * .75 / (depth * width / height),
-      y: .5 - (2.1 - 1.65) * .75 / depth
-    };
+
   };
 }
 
@@ -574,15 +580,17 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const label = walkthrough.querySelector(".walk-label");
   const progressBar = walkthrough.querySelector(".walk-progress");
   const title = walkthrough.querySelector(".walk-title");
-  const openRoom = walkthrough.querySelector(".walk-open");
+  const description = walkthrough.querySelector(".walk-description");
+  const projectLinks = walkthrough.querySelector(".walk-projects");
+  const contactLinks = walkthrough.querySelector(".walk-contact");
   const roomSteps = walkthrough.querySelectorAll("[data-room-step]");
   const roomMap = walkthrough.querySelectorAll("[data-room]");
-  const marker = walkthrough.querySelector(".walk-marker");
   const rooms = [
-    { name: "Aryan Singh Karki", label: "Project Fort · Scroll to walk" },
-    { name: "CineMatch", label: "Software", id: "cinematch" },
-    { name: "Temperature monitor", label: "Hardware", id: "temperature-monitor" },
-    { name: "SentinelGrid + ChemBuddy", label: "Hackathon", id: "sentinelgrid" }
+    { name: "Aryan Singh Karki", label: "Scroll to explore", text: "Computer science student at Chandigarh University." },
+    { name: "About me", label: "Introduction", text: "I learn by building. I’m interested in how software makes decisions and how code interacts with hardware." },
+    { name: "Education & skills", label: "Chandigarh University", text: "B.Tech in Computer Science and Engineering. I work with C, Python, Git, Streamlit, and Arduino." },
+    { name: "Selected projects", label: "Software, hardware & hackathons", text: "Three things I’ve built, from a movie recommender to a temperature monitor." },
+    { name: "Connect", label: "Aryan Singh Karki", text: "Find my code on GitHub and my profile on LinkedIn." }
   ];
   let currentRoom = -1;
   let framePending = false;
@@ -592,16 +600,9 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     framePending = false;
     const progress = Math.max(0, Math.min(1, -walkthrough.getBoundingClientRect().top / travel()));
     progressBar.value = progress;
-    const markerPosition = drawFort?.(progress);
-    if (!drawFort) stage.style.setProperty("--camera", progress * 2080 + "px");
+    if (drawFort) drawFort(progress);
+    else stage.style.setProperty("--camera", progress * 2080 + "px");
     const index = Math.min(rooms.length - 1, Math.floor(progress * rooms.length));
-    const canShowMarker = markerPosition?.room === index && markerPosition.x > .13 && markerPosition.x < .87;
-    if (!canShowMarker && document.activeElement === marker) openRoom.focus({ preventScroll: true });
-    marker.hidden = !canShowMarker;
-    if (canShowMarker) {
-      marker.style.left = markerPosition.x * 100 + "%";
-      marker.style.top = markerPosition.y * 100 + "%";
-    }
     if (index === currentRoom) return;
     currentRoom = index;
     for (const button of roomMap) {
@@ -611,7 +612,9 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const room = rooms[index];
     title.textContent = room.name;
     label.textContent = room.label;
-    openRoom.hidden = !room.id;
+    description.textContent = room.text;
+    projectLinks.hidden = index !== 3;
+    contactLinks.hidden = index !== 4;
     roomSteps[0].disabled = index === 0;
     roomSteps[1].disabled = index === rooms.length - 1;
   }
@@ -623,7 +626,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   }
 
   function goToRoom(index) {
-    const progress = index === 0 ? 0 : (10 + (index - 1) * 8) / 29.5;
+    const progress = index === 0 ? 0 : (index + .5) / rooms.length;
     window.scrollTo({ top: window.scrollY + walkthrough.getBoundingClientRect().top + travel() * progress, behavior: "smooth" });
   }
   for (const step of roomSteps) {
@@ -632,12 +635,24 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   for (const button of roomMap) {
     button.addEventListener("click", () => goToRoom(Number(button.dataset.room)));
   }
-  function openCurrentRoom() {
-    const project = document.getElementById(rooms[currentRoom].id);
-    project?.querySelector(".open-project").click();
+  for (const button of projectLinks.querySelectorAll("[data-inspect]")) {
+    button.addEventListener("click", () => document.getElementById(button.dataset.inspect).querySelector(".open-project").click());
   }
-  openRoom.addEventListener("click", openCurrentRoom);
-  marker.addEventListener("click", openCurrentRoom);
+  for (const [anchor, index] of [["#work", 3], ["#education", 2]]) {
+    document.querySelector("body > header a[href='" + anchor + "']").addEventListener("click", event => {
+      if (walkthrough.hidden) return;
+      event.preventDefault();
+      goToRoom(index);
+    });
+  }
+  walkthrough.querySelector(".walk-plain").addEventListener("click", () => {
+    walkthrough.hidden = true;
+    document.body.classList.remove("fort-first");
+    window.scrollTo(0, 0);
+    const heading = document.getElementById("name");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  });
   window.addEventListener("scroll", scheduleWalkthrough, { passive: true });
   window.addEventListener("resize", scheduleWalkthrough);
   walkthrough.hidden = false;
