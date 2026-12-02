@@ -1,3 +1,3 @@
-:HL["/aryankarki-cv/_next/static/css/ca00711cab90bb2a.css","style"]
+:HL["/aryankarki-cv/_next/static/css/81c40e95ba7761b0.css","style"]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"6by9bXJZJPQScmOKG9MK3","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"r8WZOnYs_am0voe5FAZm7","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
