@@ -1,4 +1,4 @@
 :HL["/aryankarki-cv/_next/static/css/fe82e564bfce58ed.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"NiKFMYB9-je68hr9NNGBt","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"nqW8HcN0yIZrRfXo2BROU","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
